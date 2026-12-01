@@ -58,7 +58,15 @@ function require_read_token(): void
     if ($expected === '') {
         api_json(503, ['error' => 'Read access is not configured. Set API_READ_TOKEN in the service environment.']);
     }
-    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    if ($header === '' && function_exists('getallheaders')) {
+        foreach (getallheaders() as $name => $value) {
+            if (strcasecmp($name, 'Authorization') === 0) {
+                $header = $value;
+                break;
+            }
+        }
+    }
     $provided = str_starts_with($header, 'Bearer ') ? substr($header, 7) : '';
     if ($provided === '' || !hash_equals($expected, $provided)) {
         api_json(401, ['error' => 'Unauthorized.']);
